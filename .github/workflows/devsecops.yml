@@ -21,10 +21,19 @@ jobs:
       - name: Build & Package Spring Boot Microservice
         run: mvn clean package -DskipTests
 
-      - name: DevSecOps Security Scan (Dependency & Secret Audit)
+      - name: DevSecOps - OWASP & Trivy Dependency Vulnerability Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: DevSecOps - Hardcoded Credential & Secret Audit
         run: |
-          echo "Running DevSecOps Security Audit..."
-          mvn dependency:tree
           echo "Verifying no hardcoded AWS credentials exist in source..."
           ! grep -rn "AKIA" src/
 
@@ -45,5 +54,5 @@ jobs:
             --source-bundle S3Bucket="elasticbeanstalk-ap-southeast-2-769793922108",S3Key="pulsehealth-vitals-api-${VERSION_LABEL}.jar"
           aws elasticbeanstalk update-environment \
             --application-name pulsehealth-vitals-service \
-            --environment-name Pulsehealth-vitals-servicee-env \
+            --environment-name pulsehealth-vitals-servicee-env \
             --version-label ${VERSION_LABEL}
